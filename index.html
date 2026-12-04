@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Solana Pulse — Solana Ecosystem Analytics</title>
+<meta name="description" content="Solana Pulse: a live analytics dashboard for the Solana ecosystem — prices, market cap, volume, on-chain pools and trends. Data by CoinGecko.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <span class="logo" aria-hidden="true">◈</span>
+    <div>
+      <h1>Solana Pulse</h1>
+      <p class="tagline">Solana ecosystem analytics — prices, market &amp; on-chain activity in one view</p>
+    </div>
+  </div>
+  <div class="topbar-right">
+    <span id="data-status" class="status-pill">Connecting…</span>
+    <button id="refresh-btn" type="button">↻ Refresh data</button>
+  </div>
+</header>
+
+<main>
+  <div id="snapshot-banner" class="banner" hidden>
+    Showing a cached snapshot from <span id="snapshot-time"></span> — live data could not be reached (CoinGecko public API may be rate-limited). Numbers below are real API data from that time, not estimates.
+  </div>
+  <div id="error-banner" class="banner error" hidden></div>
+
+  <!-- Overview -->
+  <section class="cards" aria-label="Ecosystem overview">
+    <div class="card">
+      <span class="card-label">Ecosystem market cap</span>
+      <span class="card-value" id="stat-mcap">—</span>
+      <span class="card-sub" id="stat-mcap-sub">Top 100 Solana-ecosystem tokens</span>
+    </div>
+    <div class="card">
+      <span class="card-label">24h trading volume</span>
+      <span class="card-value" id="stat-volume">—</span>
+      <span class="card-sub" id="stat-volume-sub">Top 100 Solana-ecosystem tokens</span>
+    </div>
+    <div class="card">
+      <span class="card-label">SOL price</span>
+      <span class="card-value" id="stat-sol">—</span>
+      <span class="card-sub" id="stat-sol-sub">—</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Top 24h gainer</span>
+      <span class="card-value" id="stat-gainer">—</span>
+      <span class="card-sub" id="stat-gainer-sub">—</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Top 24h loser</span>
+      <span class="card-value" id="stat-loser">—</span>
+      <span class="card-sub" id="stat-loser-sub">—</span>
+    </div>
+    <div class="card">
+      <span class="card-label">Tokens tracked</span>
+      <span class="card-value" id="stat-count">—</span>
+      <span class="card-sub" id="stat-count-sub">Solana ecosystem, by market cap</span>
+    </div>
+  </section>
+
+  <!-- Charts -->
+  <section class="charts">
+    <div class="panel">
+      <div class="panel-head">
+        <h2>SOL price — last 7 days</h2>
+        <span class="panel-note">Data by CoinGecko</span>
+      </div>
+      <canvas id="sol-chart" width="860" height="300"></canvas>
+      <p class="chart-caption" id="sol-chart-caption">Loading chart…</p>
+    </div>
+    <div class="panel">
+      <div class="panel-head">
+        <h2>Top 10 tokens by market cap</h2>
+        <span class="panel-note">Data by CoinGecko</span>
+      </div>
+      <canvas id="mcap-chart" width="860" height="300"></canvas>
+      <p class="chart-caption">Market cap (USD), top 10 Solana-ecosystem tokens.</p>
+    </div>
+  </section>
+
+  <!-- Token table -->
+  <section class="panel table-panel">
+    <div class="panel-head">
+      <h2>Solana ecosystem tokens</h2>
+      <span class="panel-note">Data by CoinGecko · <a href="https://www.coingecko.com/" target="_blank" rel="noopener">coingecko.com</a></span>
+    </div>
+    <div class="controls">
+      <input id="search" type="search" placeholder="Search name or symbol…" aria-label="Search tokens">
+      <select id="sort" aria-label="Sort by">
+        <option value="market_cap_desc">Sort: Market cap ↓</option>
+        <option value="market_cap_asc">Sort: Market cap ↑</option>
+        <option value="price_desc">Sort: Price ↓</option>
+        <option value="change24_desc">Sort: 24h change ↓</option>
+        <option value="change24_asc">Sort: 24h change ↑</option>
+        <option value="volume_desc">Sort: 24h volume ↓</option>
+      </select>
+      <label class="check"><input id="hide-stable" type="checkbox"> Hide stablecoins</label>
+      <label class="check"><input id="gainers-only" type="checkbox"> Gainers only (24h)</label>
+      <label class="check"><input id="losers-only" type="checkbox"> Losers only (24h)</label>
+    </div>
+    <div class="table-wrap">
+      <table id="token-table">
+        <thead>
+          <tr>
+            <th>#</th><th>Token</th><th>Price</th><th>24h</th><th>7d</th>
+            <th>Market cap</th><th>24h volume</th><th>Last 7 days</th>
+          </tr>
+        </thead>
+        <tbody id="token-rows">
+          <tr><td colspan="8" class="loading-cell">Loading live data from CoinGecko…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-foot"><span id="table-count"></span> · Prices in USD · Data by CoinGecko</p>
+  </section>
+
+  <!-- On-chain pools -->
+  <section class="panel table-panel">
+    <div class="panel-head">
+      <h2>Trending Solana pools (on-chain)</h2>
+      <span class="panel-note">Data by CoinGecko (GeckoTerminal) · <a href="https://www.geckoterminal.com/" target="_blank" rel="noopener">geckoterminal.com</a></span>
+    </div>
+    <div class="table-wrap">
+      <table id="pool-table">
+        <thead>
+          <tr><th>#</th><th>Pool</th><th>Price (USD)</th><th>24h volume</th><th>Liquidity</th><th>FDV</th><th>Created</th></tr>
+        </thead>
+        <tbody id="pool-rows">
+          <tr><td colspan="7" class="loading-cell">Loading on-chain pools…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <p class="table-foot">On-chain pool data from the CoinGecko on-chain (GeckoTerminal) API, Solana network. Data by CoinGecko.</p>
+  </section>
+
+  <section class="panel about">
+    <h2>How Solana Pulse works</h2>
+    <p>Solana Pulse reads live market and on-chain data for the Solana ecosystem straight from the
+    <strong>CoinGecko API</strong> — no accounts, no keys, no backend. Every number on this page comes from
+    CoinGecko's public endpoints (<code>/coins/markets</code>, <code>/coins/{id}/market_chart</code> and the
+    on-chain <code>/networks/solana/trending_pools</code> endpoint). If the live API is temporarily unreachable
+    (public rate limit), the page falls back to the most recent cached snapshot and says so clearly — nothing
+    here is invented or estimated.</p>
+    <p>Use it to scan the ecosystem at a glance: which tokens lead by market cap, where the 24-hour volume is
+    going, which tokens are moving, and which Solana pools are trending on-chain right now.</p>
+  </section>
+</main>
+
+<footer>
+  <p>Solana Pulse — built for the CoinGecko × Superteam “Long Tail” hackathon (Analytics, Data &amp; Media track), December 2026.</p>
+  <p>Market &amp; on-chain data: <strong>Data by CoinGecko</strong> — <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Powered by CoinGecko API</a> · Pool data via GeckoTerminal (CoinGecko on-chain API). Solana Pulse is not affiliated with CoinGecko, Solana Labs or Superteam.</p>
+  <p id="updated-line">Last updated: —</p>
+</footer>
+
+<script src="app.js"></script>
+</body>
+</html>
